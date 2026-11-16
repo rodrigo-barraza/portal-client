@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  isAllowedEmail,
   ADMIN_ROLE,
   canAccessAdminSide,
   hasAdminRole,
@@ -45,5 +46,25 @@ describe("admin gate", () => {
     expect(canAccessAdminSide({ roles: null, host: "localhost:4000" })).toBe(
       true,
     );
+  });
+});
+
+describe("isAllowedEmail", () => {
+  const allowed = ["owner@example.com"];
+
+  it("admits the listed email, whatever its case or spacing", () => {
+    expect(isAllowedEmail("owner@example.com", allowed)).toBe(true);
+    expect(isAllowedEmail(" Owner@Example.com ", allowed)).toBe(true);
+  });
+
+  it("refuses an unlisted email, or none", () => {
+    expect(isAllowedEmail("outsider@example.net", allowed)).toBe(false);
+    expect(isAllowedEmail(null, allowed)).toBe(false);
+    expect(isAllowedEmail(undefined, allowed)).toBe(false);
+  });
+
+  it("admits nobody when the list is empty", () => {
+    expect(isAllowedEmail("outsider@example.net", [])).toBe(false);
+    expect(isAllowedEmail("owner@example.com", [])).toBe(false);
   });
 });

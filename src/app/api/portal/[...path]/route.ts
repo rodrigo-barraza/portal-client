@@ -70,8 +70,19 @@ async function forward(
     clearTimeout(timer);
   }
 
-  const back = new Headers({ "cache-control": "private, no-store" });
+  const back = new Headers({
+    "cache-control": "private, no-store",
+    // A stored file (an object's download, a site's preview) opens on this
+    // origin, where the admin's session lives: nothing in it may run here.
+    // A fetch, a stream or an <img> never reads these.
+    "content-security-policy": "sandbox",
+    "x-content-type-options": "nosniff",
+  });
+  // fetch has decoded an encoded body, so the encoded length is not the
+  // length of what is sent on.
+  const decoded = upstream.headers.has("content-encoding");
   for (const name of FORWARDED_RESPONSE_HEADERS) {
+    if (decoded && name === "content-length") continue;
     const value = upstream.headers.get(name);
     if (value) back.set(name, value);
   }

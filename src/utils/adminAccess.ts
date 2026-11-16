@@ -46,3 +46,17 @@ export function canAccessAdminSide({
 }): boolean {
   return hasAdminRole(roles) || isPrivateHost(host);
 }
+
+/**
+ * Whether an account may sign in on a public host: its email is in
+ * AUTH_ALLOWED_EMAILS (lower-cased). An empty list admits nobody: the
+ * portal's data is the admin's alone (2026-11-16), so an unset list must
+ * not open the sign-in to every Google account.
+ */
+export function isAllowedEmail(
+  email: string | null | undefined,
+  allowed: readonly string[],
+): boolean {
+  const normalized = email?.trim().toLowerCase();
+  return !!normalized && allowed.includes(normalized);
+}

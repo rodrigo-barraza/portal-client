@@ -100,6 +100,9 @@ describe("/api/portal/*", () => {
     );
     expect(answer.headers.get("set-cookie")).toBeNull();
     expect(answer.headers.get("cache-control")).toBe("private, no-store");
+    // A stored file opened on the portal's own origin runs nothing there.
+    expect(answer.headers.get("content-security-policy")).toBe("sandbox");
+    expect(answer.headers.get("x-content-type-options")).toBe("nosniff");
 
     const [url, init] = upstream.mock.calls[0] as [URL, RequestInit];
     expect(String(url)).toBe(
@@ -111,6 +114,30 @@ describe("/api/portal/*", () => {
     expect(sent.get("cookie")).toBeNull();
     expect(sent.get("authorization")).toBeNull();
     expect(init.method).toBe("GET");
+  });
+
+  it("sends a decoded body without the encoded length, and a plain one with its own", async () => {
+    session.mockResolvedValue(ADMIN);
+    upstream.mockResolvedValue(
+      new Response('{"services":[]}', {
+        headers: {
+          "content-type": "application/json",
+          "content-encoding": "gzip",
+          "content-length": "12",
+        },
+      }),
+    );
+    const decoded = await call(["services"]);
+    expect(decoded.headers.get("content-length")).toBeNull();
+    expect(decoded.headers.get("content-encoding")).toBeNull();
+    expect(await decoded.text()).toBe('{"services":[]}');
+
+    upstream.mockResolvedValue(
+      new Response("abc", {
+        headers: { "content-type": "text/plain", "content-length": "3" },
+      }),
+    );
+    expect((await call(["services"])).headers.get("content-length")).toBe("3");
   });
 
   it("keeps a segment's own slash inside it, and forwards an action as the page sent it", async () => {

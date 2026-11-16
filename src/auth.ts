@@ -19,6 +19,7 @@
 //   AUTH_GOOGLE_ID             — Google OAuth2 Client ID
 //   AUTH_GOOGLE_SECRET         — Google OAuth2 Client Secret
 //   AUTH_ALLOWED_EMAILS        — comma-separated list of allowed emails
+//                                (an empty list admits nobody)
 //   ACCOUNTS_SERVICE_URL       — accounts-service base URL (role lookup)
 //   ACCOUNTS_SERVICE_API_SECRET — shared secret for the role lookup
 // ============================================================
@@ -27,6 +28,7 @@ import NextAuth, { type DefaultSession } from "next-auth";
 import "next-auth/jwt";
 import Google from "next-auth/providers/google";
 import { fetchAccountRoles } from "./services/accountRoles";
+import { isAllowedEmail } from "./utils/adminAccess";
 
 declare module "next-auth" {
   interface Session {
@@ -61,15 +63,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
   callbacks: {
     /**
-     * Gate sign-in to only whitelisted emails.
-     * If AUTH_ALLOWED_EMAILS is empty, all Google accounts are allowed.
-     * If auth is disabled, always allow (no-op).
+     * Only the allowlisted emails sign in; an empty list admits nobody
+     * (isAllowedEmail). With auth disabled there is no sign-in to gate.
      */
     signIn({ user }) {
       if (!AUTH_ENABLED) return true;
-      if (ALLOWED_EMAILS.length === 0) return true;
-      const email = user.email?.toLowerCase();
-      return email ? ALLOWED_EMAILS.includes(email) : false;
+      return isAllowedEmail(user.email, ALLOWED_EMAILS);
     },
 
     /**
