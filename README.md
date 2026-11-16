@@ -71,14 +71,18 @@ Configuration comes from the vault; nothing is hardcoded.
 
 - Private-network hosts (localhost, LAN IPs) bypass auth entirely (`src/proxy.ts`).
 - On the public domain every page asks for the sign-in (the `authorized`
-  callback in `src/auth.ts`). Signing in is limited to `AUTH_ALLOWED_EMAILS`.
+  callback in `src/auth.ts`), and with the Google sign-in unconfigured the
+  pages answer 503 there rather than open (`src/proxy.ts`). Signing in is
+  limited to `AUTH_ALLOWED_EMAILS`; an empty list admits nobody.
 - Every page's data from portal-service comes through `/api/portal/*`, which
   checks the `admin` role per request (or the private-network host's trust)
   and adds portal-service's API secret on this server
   (`src/lib/portalUpstream.ts`). portal-service answers nobody without that
   secret (owner, 2026-11-16, asked whether api.portal.rod.dev should require
   the admin sign-in: "Yes"), so the browser never calls it, and its log and
-  bucket streams, previews and downloads pass through the route as they come.
+  bucket streams, previews and downloads pass through the route as they come,
+  each answer sandboxed (`Content-Security-Policy: sandbox`, `nosniff`): a
+  stored file opened on the portal's origin runs nothing there.
 - `/web-analytics` requires the `admin` role from accounts-service
   (`src/utils/adminAccess.ts`).
 - `/playtests` requires it too, at the page (`playtests/layout.tsx`) and at
