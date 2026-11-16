@@ -65,6 +65,26 @@ describe("PlaytestsApi.allFarms", () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
+  it("reads every farm from an older service that holds exactly a page of them", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          success: true,
+          data: {
+            farms: IDS.slice(0, 200).map(farmOf),
+            total: 200,
+            limit: 200,
+            offset: 0,
+          },
+        }),
+      ),
+    );
+    expect(
+      await PlaytestsApi.allFarms(new AbortController().signal),
+    ).toHaveLength(200);
+  });
+
   it("reads every farm from an older service that holds no more than a page", async () => {
     vi.stubGlobal(
       "fetch",

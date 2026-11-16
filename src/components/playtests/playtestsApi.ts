@@ -92,8 +92,9 @@ const PlaytestsApi = {
       );
       for (const farm of page.farms) farms.set(farm.farmId, farm);
       const last = page.farms.at(-1)?.farmId;
-      // A short page is the last.
-      if (page.farms.length < FARMS_PAGE || !last) return [...farms.values()];
+      // A short page is the last, and so is any once every farm is read.
+      if (page.farms.length < FARMS_PAGE || !last || farms.size >= page.total)
+        return [...farms.values()];
       // A full page that did not move the cursor is a service from before
       // the walk by id, which sends its first page again: the farms beyond
       // it cannot be read, and a page that counted only these would say
