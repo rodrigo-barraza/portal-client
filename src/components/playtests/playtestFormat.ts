@@ -135,6 +135,15 @@ export function wasStarted(farm: PlaytestFarmRow): boolean {
   );
 }
 
+/**
+ * The sessions that played the farm: stood on it. A session that only wrote
+ * its saved row (a founding from the menu, closed before anybody walked in)
+ * is none; sessions-service keeps them apart (`playedIn`).
+ */
+export function playsOf(farm: PlaytestFarmRow): number {
+  return farm.playedIn?.length ?? 0;
+}
+
 /** Minutes the farm has been played, by the game that keeps it. */
 export function playedMinutes(farm: PlaytestFarmRow): number {
   const minutes =
@@ -179,7 +188,7 @@ export function kindsOf(
       };
       count.farms += 1;
       count.started += wasStarted(farm) ? 1 : 0;
-      count.plays += farm.sessions.length;
+      count.plays += playsOf(farm);
       count.minutes += playedMinutes(farm);
       tally[dimension].set(value, count);
     }

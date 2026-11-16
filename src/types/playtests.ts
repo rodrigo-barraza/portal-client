@@ -63,6 +63,8 @@ export interface PlaytestSessionDetail {
   events: PlaytestRecord[];
   /** More records than the service sends at once. */
   truncated: boolean;
+  /** When truncated, the cursor (`?after=`) of the records that follow. */
+  next?: string | null;
 }
 
 /**
@@ -84,8 +86,12 @@ export interface PlaytestFarmRow {
   stats: PlaytestFields | null;
   statsAt: string | null;
   statsFrom: string | null;
-  /** Every session that recorded it: the times it was played. */
+  /** Every session that named it, a write of its saved row included. */
   sessions: string[];
+  /** The sessions that stood on it: its plays (missing from older services). */
+  playedIn?: string[];
+  /** The last record made standing on it, or null if nobody has. */
+  lastPlayed?: string | null;
   firstSeen: string;
   lastSeen: string;
 }

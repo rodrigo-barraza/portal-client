@@ -39,6 +39,8 @@ const FARM = {
   statsAt: "2026-11-11T00:19:28.031Z",
   statsFrom: "4dd81a0b59cf7b50a652c06080661f8e",
   sessions: [SESSION, "341954d82bb971f1ded396e72f7e9885"],
+  playedIn: [SESSION, "341954d82bb971f1ded396e72f7e9885"],
+  lastPlayed: "2026-11-11T00:19:31.771Z",
   firstSeen: "2026-11-10T23:53:59.198Z",
   lastSeen: "2026-11-11T00:19:31.771Z",
 };
@@ -118,6 +120,9 @@ const ANSWERS: Record<string, unknown> = {
   },
 };
 
+/** The answer to a read of a later page, or nothing to read the default. */
+let LATER: (path: string, query: URLSearchParams) => unknown = () => undefined;
+
 describe("PlaytestsComponent", () => {
   const asked: string[] = [];
 
@@ -129,7 +134,12 @@ describe("PlaytestsComponent", () => {
         expect(url.pathname.startsWith("/api/playtests/")).toBe(true);
         const path = url.pathname.slice("/api/playtests/".length);
         asked.push(path);
-        return Response.json({ success: true, data: ANSWERS[path] });
+        const later = LATER(path, url.searchParams);
+        if (later instanceof Response) return later;
+        return Response.json({
+          success: true,
+          data: later ?? ANSWERS[path],
+        });
       }),
     );
   });
@@ -137,6 +147,7 @@ describe("PlaytestsComponent", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     asked.length = 0;
+    LATER = () => undefined;
   });
 
   it("shows the farms by type, the farm, the sessions and where testers were refused", async () => {
@@ -188,5 +199,91 @@ describe("PlaytestsComponent", () => {
       screen.getByRole("button", { name: "Back to the playtests" }),
     );
     expect((await screen.findAllByText("Super")).length).toBeGreaterThan(0);
+  });
+
+  it("reads a long session on past its first page", async () => {
+    const detail = ANSWERS[`sessions/${SESSION}`] as Record<string, unknown>;
+    const lastOfFirst = "1794354839000:" + SESSION + ":0000000000000000:0002";
+    LATER = (path, query) => {
+      if (path !== `sessions/${SESSION}`) return undefined;
+      if (!query.get("after"))
+        return { ...detail, truncated: true, next: lastOfFirst };
+      expect(query.get("after")).toBe(lastOfFirst);
+      return {
+        ...detail,
+        events: [
+          {
+            _id: "4",
+            t: "2026-11-11T00:19:33.000Z",
+            k: "end",
+            reason: "quit",
+          },
+        ],
+        truncated: false,
+        next: null,
+      };
+    };
+    render(<PlaytestsComponent />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Open the session started/ }),
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Read on" }));
+    expect(await screen.findByText("end (quit)")).toBeTruthy();
+    // The session's end is read, and there is nothing left to read on to.
+    expect(screen.queryByRole("button", { name: "Read on" })).toBeNull();
+    expect(screen.getByText("✗ That wants the sickle!")).toBeTruthy();
+  });
+
+  it("keeps the feedback it has when older reports fail, and reads them once on retry", async () => {
+    const report = (id: string, t: string, text: string) => ({
+      id: id.repeat(32),
+      t,
+      receivedAt: t,
+      install: FARM.install,
+      session: null,
+      country: "CA",
+      text,
+      facts: {},
+      shot: null,
+    });
+    let failures = 1;
+    LATER = (path, query) => {
+      if (path !== "feedback") return undefined;
+      if (!query.get("before"))
+        return {
+          reports: [
+            report(
+              "a",
+              "2026-11-11T00:10:00.000Z",
+              "The cow walked through the fence.",
+            ),
+          ],
+          more: true,
+        };
+      if (failures-- > 0)
+        return Response.json(
+          { success: false, error: "sessions-service did not answer" },
+          { status: 502 },
+        );
+      return {
+        reports: [
+          report("b", "2026-11-11T00:05:00.000Z", "The hopper never filled."),
+        ],
+        more: false,
+      };
+    };
+    render(<PlaytestsComponent />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Older reports" }),
+    );
+    expect(
+      await screen.findByText("sessions-service did not answer"),
+    ).toBeTruthy();
+    // The page it had stays.
+    expect(screen.getByText("The cow walked through the fence.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("The hopper never filled.")).toBeTruthy();
+    expect(screen.getAllByText("The hopper never filled.")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Older reports" })).toBeNull();
   });
 });

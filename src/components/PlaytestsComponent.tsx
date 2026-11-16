@@ -44,6 +44,7 @@ import {
   isKeptElsewhere,
   kindsOf,
   playedMinutes,
+  playsOf,
   type KindCount,
   type KindDimension,
 } from "./playtests/playtestFormat";
@@ -183,7 +184,7 @@ function farmColumns() {
       key: "plays",
       label: "Plays",
       sortable: false,
-      render: (farm: PlaytestFarmRow) => farm.sessions.length,
+      render: (farm: PlaytestFarmRow) => playsOf(farm),
     },
     {
       key: "played",
@@ -206,7 +207,8 @@ function farmColumns() {
       key: "lastSeen",
       label: "Last played",
       sortable: false,
-      render: (farm: PlaytestFarmRow) => timeAgo(farm.lastSeen),
+      render: (farm: PlaytestFarmRow) =>
+        farm.lastPlayed ? timeAgo(farm.lastPlayed) : "never entered",
     },
   ];
 }
@@ -351,6 +353,7 @@ export default function PlaytestsComponent() {
       <div className={`playtests-component ${ROOT_CLASS}`}>
         {header}
         <PlaytestTimelineComponent
+          key={openSession}
           sessionId={openSession}
           farmsById={farmsById}
           onBack={() => setOpenSession(null)}

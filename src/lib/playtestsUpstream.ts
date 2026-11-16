@@ -37,6 +37,8 @@ const QUERY_KEYS = [
   "install",
   "account",
   "before",
+  "after",
+  "order",
 ];
 
 /** Whether `path` (below /stats/game/) is one the route reads. */

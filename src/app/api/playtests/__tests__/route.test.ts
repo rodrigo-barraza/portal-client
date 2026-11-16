@@ -62,7 +62,7 @@ describe("/api/playtests/*", () => {
     session.mockResolvedValue(ADMIN);
     const answer = await call(
       ["farms"],
-      "?limit=200&offset=0&secret=x&path=../projects",
+      "?limit=200&offset=0&order=farm&after=ranch-1&secret=x&path=../projects",
     );
     expect(answer.status).toBe(200);
     expect(await answer.json()).toEqual({
@@ -74,7 +74,7 @@ describe("/api/playtests/*", () => {
     const [url, init] = upstream.mock.calls[0] as [URL, RequestInit];
     // Only the stats paths and the query keys sessions-service reads.
     expect(String(url)).toBe(
-      "http://sessions.internal:5580/stats/game/farms?limit=200&offset=0",
+      "http://sessions.internal:5580/stats/game/farms?limit=200&offset=0&after=ranch-1&order=farm",
     );
     expect(new Headers(init.headers).get("x-api-secret")).toBe(
       "the-stats-secret",

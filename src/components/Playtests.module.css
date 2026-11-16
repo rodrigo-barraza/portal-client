@@ -94,6 +94,14 @@
   color: var(--text-secondary);
 }
 
+.timeline-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px 16px;
+}
+
 .timeline-offset {
   color: var(--text-muted);
   text-align: right;

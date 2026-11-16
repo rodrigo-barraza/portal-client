@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   ButtonComponent,
   LoadingIndicatorComponent,
@@ -15,11 +16,21 @@ import {
 import PlaytestsApi from "./playtestsApi";
 import { buildOf, farmName, lineOf, offsetOf } from "./playtestFormat";
 import styles from "../Playtests.module.css";
-import type { PlaytestFarmRow } from "@/types/playtests";
+import type { PlaytestFarmRow, PlaytestRecord } from "@/types/playtests";
+
+/** The pages read after the first, and where the next one starts. */
+interface LaterPages {
+  events: PlaytestRecord[];
+  /** The cursor of the records after these, or null at the session's end. */
+  next: string | null;
+}
 
 /**
  * One tester's session, record by record: what they pressed, did and were
- * told, from the game's first frame to its close.
+ * told, from the game's first frame to its close. sessions-service sends a
+ * session's records a page at a time; "Read on" reads the next page after
+ * the cursor the last one named, so a long session can be read to its end.
+ * (Keyed by the session in the page, so another session starts afresh.)
  */
 export default function PlaytestTimelineComponent({
   sessionId,
@@ -31,12 +42,43 @@ export default function PlaytestTimelineComponent({
   onBack: () => void;
 }) {
   const detail = useAsyncData(`session|${sessionId}`, (signal) =>
-    PlaytestsApi.session(sessionId, signal),
+    PlaytestsApi.session(sessionId, undefined, signal),
   );
+  const [later, setLater] = useState<LaterPages | null>(null);
+  const [reading, setReading] = useState(false);
+  const [readError, setReadError] = useState<Error | null>(null);
+
   const session = detail.data?.session;
-  const events = detail.data?.events ?? [];
+  const events = [...(detail.data?.events ?? []), ...(later?.events ?? [])];
   const first = events[0]?.t;
   const facts = session?.facts ?? null;
+  const next = later
+    ? later.next
+    : detail.data?.truncated
+      ? (detail.data.next ?? null)
+      : null;
+
+  const readOn = async () => {
+    if (!next || reading) return;
+    setReading(true);
+    setReadError(null);
+    try {
+      const page = await PlaytestsApi.session(
+        sessionId,
+        next,
+        AbortSignal.timeout(60_000),
+      );
+      setLater((before) => ({
+        events: [...(before?.events ?? []), ...page.events],
+        next: page.truncated ? (page.next ?? null) : null,
+      }));
+    } catch (error) {
+      // The page stays as it was; "Read on" tries the same cursor again.
+      setReadError(error instanceof Error ? error : new Error(String(error)));
+    } finally {
+      setReading(false);
+    }
+  };
 
   return (
     <div className={styles["timeline"]}>
@@ -93,11 +135,26 @@ export default function PlaytestTimelineComponent({
                 );
               })}
             </ol>
-            {detail.data?.truncated && (
-              <p className={styles["panel-note"]}>
-                More records than the service sends at once: the rest are not
-                shown.
-              </p>
+            {next && (
+              <div className={styles["timeline-more"]}>
+                <span className={styles["panel-note"]}>
+                  {events.length} of {session.events} records shown.
+                </span>
+                {readError && (
+                  <span className={styles["panel-note"]} role="alert">
+                    {readableErrorMessage(readError) ??
+                      "The next records did not load."}
+                  </span>
+                )}
+                <ButtonComponent
+                  variant="outlined"
+                  size="small"
+                  loading={reading}
+                  onClick={readOn}
+                >
+                  {readError ? "Try again" : "Read on"}
+                </ButtonComponent>
+              </div>
             )}
           </Panel>
         )

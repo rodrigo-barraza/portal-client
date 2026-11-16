@@ -63,24 +63,40 @@ const PlaytestsApi = {
       signal,
     ),
 
-  session: (sessionId: string, signal: AbortSignal) =>
+  /** A session and its records from the first, or after a page's `next`. */
+  session: (
+    sessionId: string,
+    after: string | undefined,
+    signal: AbortSignal,
+  ) =>
     read<PlaytestSessionDetail>(
       `sessions/${encodeURIComponent(sessionId)}`,
-      {},
+      { after },
       signal,
     ),
 
-  /** Every farm, a page at a time: farms by type count them all. */
+  /**
+   * Every farm, a page at a time: farms by type count them all. The walk
+   * goes by farm id after the last id a page showed (`order=farm`), which
+   * no activity reorders, so no farm is skipped or read twice; a farm stored
+   * meanwhile lands after the cursor or waits for the next load.
+   */
   async allFarms(signal: AbortSignal): Promise<PlaytestFarmRow[]> {
-    const farms: PlaytestFarmRow[] = [];
-    for (let offset = 0; ; offset += FARMS_PAGE) {
+    const farms = new Map<string, PlaytestFarmRow>();
+    let after: string | undefined;
+    for (;;) {
       const page = await read<PlaytestFarmsPage>(
         "farms",
-        { offset, limit: FARMS_PAGE },
+        { order: "farm", after, limit: FARMS_PAGE },
         signal,
       );
-      farms.push(...page.farms);
-      if (page.farms.length === 0 || farms.length >= page.total) return farms;
+      for (const farm of page.farms) farms.set(farm.farmId, farm);
+      const last = page.farms.at(-1)?.farmId;
+      // A short page is the last; a page that did not move the cursor
+      // (an older service, which pages by offset alone) ends the walk.
+      if (page.farms.length < FARMS_PAGE || !last || last === after)
+        return [...farms.values()];
+      after = last;
     }
   },
 

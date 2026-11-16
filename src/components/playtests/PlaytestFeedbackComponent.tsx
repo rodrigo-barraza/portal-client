@@ -17,6 +17,7 @@ import { farmName } from "./playtestFormat";
 import styles from "../Playtests.module.css";
 import type {
   PlaytestFarmRow,
+  PlaytestFeedbackPage,
   PlaytestFeedbackRow,
   PlaytestFields,
 } from "@/types/playtests";
@@ -59,28 +60,39 @@ export default function PlaytestFeedbackComponent({
   farmsById: Map<string, PlaytestFarmRow>;
   onOpenSession: (sessionId: string) => void;
 }) {
-  // Older pages, each read `before` the last report of the page above it.
-  const [befores, setBefores] = useState<number[]>([]);
   const first = useAsyncData("feedback|first", (signal) =>
     PlaytestsApi.feedback(undefined, signal),
   );
-  const older = useAsyncData(
-    befores.length > 0 ? `feedback|${befores.join(",")}` : null,
-    async (signal) => {
-      const pages = [];
-      for (const before of befores)
-        pages.push(await PlaytestsApi.feedback(before, signal));
-      return pages;
-    },
-    { keepPreviousData: true },
-  );
+  // The older pages read so far, each `before` the last report above it. A
+  // page joins them only once it has loaded, so a failed read keeps every
+  // page and "Older reports" tries the same cursor again.
+  const [older, setOlder] = useState<PlaytestFeedbackPage[]>([]);
+  const [reading, setReading] = useState(false);
+  const [readError, setReadError] = useState<Error | null>(null);
 
-  const pages = [first.data, ...(older.data ?? [])].filter(
-    (page): page is NonNullable<typeof page> =>
-      page !== null && page !== undefined,
+  const pages = [first.data, ...older].filter(
+    (page): page is PlaytestFeedbackPage => page !== null && page !== undefined,
   );
   const reports = pages.flatMap((page) => page.reports);
   const more = pages.at(-1)?.more ?? false;
+
+  const readOlder = async () => {
+    const last = reports.at(-1);
+    if (!last || reading) return;
+    setReading(true);
+    setReadError(null);
+    try {
+      const page = await PlaytestsApi.feedback(
+        Date.parse(last.t),
+        AbortSignal.timeout(60_000),
+      );
+      setOlder((pagesBefore) => [...pagesBefore, page]);
+    } catch (error) {
+      setReadError(error instanceof Error ? error : new Error(String(error)));
+    } finally {
+      setReading(false);
+    }
+  };
 
   return (
     <Panel
@@ -144,17 +156,19 @@ export default function PlaytestFeedbackComponent({
           ))}
         </ul>
       )}
+      {readError && (
+        <span className={styles["panel-note"]} role="alert">
+          {readableErrorMessage(readError) ?? "The older reports did not load."}
+        </span>
+      )}
       {more && (
         <ButtonComponent
           variant="outlined"
           size="small"
-          loading={older.loading}
-          onClick={() => {
-            const last = reports.at(-1);
-            if (last) setBefores((list) => [...list, Date.parse(last.t)]);
-          }}
+          loading={reading}
+          onClick={readOlder}
         >
-          Older reports
+          {readError ? "Try again" : "Older reports"}
         </ButtonComponent>
       )}
     </Panel>

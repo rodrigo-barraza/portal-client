@@ -45,6 +45,7 @@ const farm = (fields: Partial<PlaytestFarmRow>): PlaytestFarmRow => ({
   statsAt: null,
   statsFrom: "a".repeat(32),
   sessions: ["s1", "s2"],
+  playedIn: ["s1", "s2"],
   firstSeen: "2026-11-10T23:53:59.198Z",
   lastSeen: "2026-11-11T00:19:31.771Z",
   ...fields,
@@ -124,6 +125,7 @@ describe("kindsOf", () => {
         farmId: "ranch-2",
         row: { ...own, tile_form: "round" },
         sessions: ["s3"],
+        playedIn: ["s3"],
       }),
       // Founded before it was recorded: not started here.
       farm({
@@ -153,6 +155,16 @@ describe("kindsOf", () => {
       ["unknown", 1],
     ]);
     expect(kinds.biome).toHaveLength(1);
+  });
+
+  it("plays a farm only in the sessions that stood on it", () => {
+    // Founded from the menu, never entered: a session named it, none played it.
+    const unplayed = kindsOf([farm({ sessions: ["s1"], playedIn: [] })]);
+    expect(unplayed.tiles).toEqual([
+      { value: "square", farms: 1, started: 1, plays: 0, minutes: 19.3 },
+    ]);
+    // An older service names no plays: none are counted, rather than guessed.
+    expect(kindsOf([farm({ playedIn: undefined })]).tiles[0].plays).toBe(0);
   });
 
   it("starts a farm only where its founding was recorded", () => {
