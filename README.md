@@ -56,13 +56,14 @@ Configuration comes from the vault; nothing is hardcoded.
   `process.env` before starting the standalone server. It is synced from
   `deploy-kit/templates/client-boot.js`, so edit it there.
 
-| Variable                                               | Used for                                                       |
-| ------------------------------------------------------ | -------------------------------------------------------------- |
-| `PORTAL_SERVICE_URL` / `PORTAL_SERVICE_PUBLIC_URL`     | portal-service, internal (private hosts) / public (the domain) |
-| `SESSIONS_SERVICE_URL` / `SESSIONS_SERVICE_PUBLIC_URL` | `/api/sessions/*` proxy for the session tracker                |
-| `ACCOUNTS_SERVICE_URL`, `ACCOUNTS_SERVICE_API_SECRET`  | Admin-role lookup at sign-in                                   |
-| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `AUTH_SECRET`  | Google SSO (auth is off when the Google pair is unset)         |
-| `AUTH_ALLOWED_EMAILS`                                  | Comma-separated emails allowed to sign in                      |
+| Variable                                               | Used for                                                                                   |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `PORTAL_SERVICE_URL` / `PORTAL_SERVICE_PUBLIC_URL`     | portal-service, internal (private hosts) / public (the domain)                             |
+| `SESSIONS_SERVICE_URL` / `SESSIONS_SERVICE_PUBLIC_URL` | `/api/sessions/*` proxy for the session tracker, and `/api/playtests/*`                    |
+| `SESSIONS_STATS_API_SECRET`                            | sessions-service's stats secret: `/api/playtests/*` adds it on the server (503 without it) |
+| `ACCOUNTS_SERVICE_URL`, `ACCOUNTS_SERVICE_API_SECRET`  | Admin-role lookup at sign-in                                                               |
+| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `AUTH_SECRET`  | Google SSO (auth is off when the Google pair is unset)                                     |
+| `AUTH_ALLOWED_EMAILS`                                  | Comma-separated emails allowed to sign in                                                  |
 
 ## Auth
 
