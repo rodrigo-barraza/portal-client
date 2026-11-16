@@ -16,6 +16,10 @@ vi.mock("@rodrigo-barraza/components-library", () => ({
   },
 }));
 vi.mock("@/providers/AuthProvider", () => ({ useAuthEnabled: () => false }));
+// The page the visitor is on: the tracker stays off on the admin pages whose
+// content is other people's records.
+const route = vi.hoisted(() => ({ pathname: "/containers" }));
+vi.mock("next/navigation", () => ({ usePathname: () => route.pathname }));
 vi.mock("next-auth/react", () => ({ useSession: () => ({ data: null }) }));
 
 const { default: SessionTrackerComponent } =
@@ -41,6 +45,7 @@ afterEach(() => {
   act(() => unmount?.());
   unmount = null;
   mounts.length = 0;
+  route.pathname = "/containers";
   resetSettings(); // the settings store caches its snapshot per module
 });
 
@@ -52,6 +57,25 @@ describe("SessionTrackerComponent", () => {
   });
 
   it("mounts it once hydrated when telemetry is on", async () => {
+    await hydrate();
+    expect(mounts).toEqual(["portal"]);
+  });
+
+  it("never records a page of other people's records: no replay of testers or visitors exists to read", async () => {
+    for (const pathname of [
+      "/playtests",
+      "/playtests/anything",
+      "/web-analytics",
+      "/web-analytics/G-XXXX/sessions",
+    ]) {
+      route.pathname = pathname;
+      await hydrate();
+      act(() => unmount?.());
+      unmount = null;
+    }
+    expect(mounts).toEqual([]);
+    // …and a page that merely starts with the same letters is still tracked.
+    route.pathname = "/playtestsish";
     await hydrate();
     expect(mounts).toEqual(["portal"]);
   });

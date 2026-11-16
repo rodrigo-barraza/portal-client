@@ -151,6 +151,12 @@ describe("PlaytestsComponent", () => {
     expect(await screen.findByText("rodrigoo")).toBeTruthy();
     expect(screen.getByText("That wants the sickle!")).toBeTruthy();
     expect(screen.getByText("No report sent yet.")).toBeTruthy();
+    // rrweb records nothing under the page's root.
+    expect(
+      document
+        .querySelector(".playtests-component")
+        ?.classList.contains("rr-block"),
+    ).toBe(true);
     // Every read goes through the admin-only route, never to a service.
     expect(new Set(asked)).toEqual(
       new Set(["summary", "farms", "sessions", "feedback"]),
@@ -172,6 +178,12 @@ describe("PlaytestsComponent", () => {
     expect(screen.getByText("✗ That wants the sickle!")).toBeTruthy();
     // The farm opened 14 min 39 s after the session's first record.
     expect(screen.getByText("14:39")).toBeTruthy();
+    // …and the timeline, too, is out of every recording.
+    expect(
+      document
+        .querySelector(".playtests-component")
+        ?.classList.contains("rr-block"),
+    ).toBe(true);
     fireEvent.click(
       screen.getByRole("button", { name: "Back to the playtests" }),
     );

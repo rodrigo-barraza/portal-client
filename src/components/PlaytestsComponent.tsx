@@ -62,6 +62,14 @@ const PERIODS = [
 
 const SESSIONS_PAGE = 25;
 
+/**
+ * The page's root: `rr-block` is rrweb's do-not-record class, so not even the
+ * frame a client-side navigation paints before the tracker stops (it is not
+ * mounted on /playtests, SessionTrackerComponent's UNTRACKED_PATHS) can put a
+ * tester's records in a replay.
+ */
+const ROOT_CLASS = `rr-block ${webStyles["dashboard"]}`;
+
 const COLORS = {
   sessions: "#6366f1",
   testers: "#0ea5e9",
@@ -340,7 +348,7 @@ export default function PlaytestsComponent() {
 
   if (openSession) {
     return (
-      <div className={`playtests-component ${webStyles["dashboard"]}`}>
+      <div className={`playtests-component ${ROOT_CLASS}`}>
         {header}
         <PlaytestTimelineComponent
           sessionId={openSession}
@@ -358,7 +366,7 @@ export default function PlaytestsComponent() {
     0;
 
   return (
-    <div className={`playtests-component ${webStyles["dashboard"]}`}>
+    <div className={`playtests-component ${ROOT_CLASS}`}>
       {header}
 
       {error && (
