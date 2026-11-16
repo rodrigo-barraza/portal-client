@@ -286,4 +286,45 @@ describe("PlaytestsComponent", () => {
     expect(screen.getAllByText("The hopper never filled.")).toHaveLength(1);
     expect(screen.queryByRole("button", { name: "Older reports" })).toBeNull();
   });
+
+  it("counts in the table only the sessions that stood on a farm", async () => {
+    // Founded from the menu by one session, never walked into.
+    const unplayed = {
+      ...FARM,
+      farmId: "ranch-1794399999",
+      row: { ...FARM.row, name: "Moss" },
+      sessions: ["d".repeat(32)],
+      playedIn: [],
+      lastPlayed: null,
+    };
+    LATER = (path) =>
+      path === "farms"
+        ? { farms: [FARM, unplayed], total: 2, limit: 200, offset: 0 }
+        : undefined;
+    render(<PlaytestsComponent />);
+    const row = (await screen.findByText("Moss")).closest("tr");
+    expect(row).toBeTruthy();
+    const cells = [...(row as HTMLTableRowElement).querySelectorAll("td")].map(
+      (cell) => cell.textContent,
+    );
+    // Testers, plays, played, last played: one tester, no play, never entered.
+    expect(cells).toContain("never entered");
+    expect(cells[4]).toBe("0");
+  });
+
+  it("says when a session's page is cut and its service names no cursor", async () => {
+    const detail = ANSWERS[`sessions/${SESSION}`] as Record<string, unknown>;
+    LATER = (path) =>
+      path === `sessions/${SESSION}`
+        ? { ...detail, truncated: true, next: undefined }
+        : undefined;
+    render(<PlaytestsComponent />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Open the session started/ }),
+    );
+    expect(
+      await screen.findByText(/sends no cursor to read on from/),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Read on" })).toBeNull();
+  });
 });

@@ -92,10 +92,17 @@ const PlaytestsApi = {
       );
       for (const farm of page.farms) farms.set(farm.farmId, farm);
       const last = page.farms.at(-1)?.farmId;
-      // A short page is the last; a page that did not move the cursor
-      // (an older service, which pages by offset alone) ends the walk.
-      if (page.farms.length < FARMS_PAGE || !last || last === after)
-        return [...farms.values()];
+      // A short page is the last.
+      if (page.farms.length < FARMS_PAGE || !last) return [...farms.values()];
+      // A full page that did not move the cursor is a service from before
+      // the walk by id, which sends its first page again: the farms beyond
+      // it cannot be read, and a page that counted only these would say
+      // they are all there is. So it says what is wrong instead.
+      if (last === after)
+        throw new Error(
+          `Only ${farms.size} of ${page.total} farms could be read: sessions-service ` +
+            "is older than the walk by farm id (`order=farm`). Deploy it to read them all.",
+        );
       after = last;
     }
   },

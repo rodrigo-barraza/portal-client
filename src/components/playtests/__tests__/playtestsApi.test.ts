@@ -45,7 +45,8 @@ describe("PlaytestsApi.allFarms", () => {
     expect(asked[2].get("after")).toBe(IDS[399]);
   });
 
-  it("ends the walk on a service that does not move the cursor, rather than reading forever", async () => {
+  it("says so, rather than counting a part as the whole, when the service does not move the cursor", async () => {
+    // A service from before the walk by id sends its first page again.
     const fetch = vi.fn(async () =>
       Response.json({
         success: true,
@@ -58,8 +59,29 @@ describe("PlaytestsApi.allFarms", () => {
       }),
     );
     vi.stubGlobal("fetch", fetch);
-    const farms = await PlaytestsApi.allFarms(new AbortController().signal);
-    expect(farms).toHaveLength(200);
+    await expect(
+      PlaytestsApi.allFarms(new AbortController().signal),
+    ).rejects.toThrow("Only 200 of 450 farms could be read");
     expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("reads every farm from an older service that holds no more than a page", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          success: true,
+          data: {
+            farms: IDS.slice(0, 3).map(farmOf),
+            total: 3,
+            limit: 200,
+            offset: 0,
+          },
+        }),
+      ),
+    );
+    expect(
+      await PlaytestsApi.allFarms(new AbortController().signal),
+    ).toHaveLength(3);
   });
 });

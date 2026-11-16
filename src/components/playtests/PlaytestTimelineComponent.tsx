@@ -57,6 +57,9 @@ export default function PlaytestTimelineComponent({
     : detail.data?.truncated
       ? (detail.data.next ?? null)
       : null;
+  // A page cut short that names no cursor: a service from before the paging,
+  // whose records past its page cannot be read from here. Said, never hidden.
+  const cutWithoutCursor = !later && detail.data?.truncated === true && !next;
 
   const readOn = async () => {
     if (!next || reading) return;
@@ -135,6 +138,13 @@ export default function PlaytestTimelineComponent({
                 );
               })}
             </ol>
+            {cutWithoutCursor && (
+              <p className={styles["panel-note"]} role="alert">
+                {events.length} of {session.events} records shown: this
+                sessions-service sends no cursor to read on from. Deploy it to
+                read the rest.
+              </p>
+            )}
             {next && (
               <div className={styles["timeline-more"]}>
                 <span className={styles["panel-note"]}>
