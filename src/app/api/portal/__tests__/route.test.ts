@@ -116,6 +116,31 @@ describe("/api/portal/*", () => {
     expect(init.method).toBe("GET");
   });
 
+  it("sandboxes a stored file it serves, so nothing in it runs on the portal's origin", async () => {
+    session.mockResolvedValue(ADMIN);
+    upstream.mockResolvedValue(
+      new Response(
+        '<svg xmlns="http://www.w3.org/2000/svg"><script>steal()</script></svg>',
+        {
+          headers: {
+            "content-type": "image/svg+xml",
+            "content-disposition": 'inline; filename="x.svg"',
+            "content-security-policy": "default-src *",
+          },
+        },
+      ),
+    );
+    const answer = await call(
+      ["object-store", "buckets", "b", "download", "x.svg"],
+      {
+        query: "?inline=true",
+      },
+    );
+    expect(answer.headers.get("content-type")).toBe("image/svg+xml");
+    expect(answer.headers.get("content-security-policy")).toBe("sandbox");
+    expect(answer.headers.get("x-content-type-options")).toBe("nosniff");
+  });
+
   it("sends a decoded body without the encoded length, and a plain one with its own", async () => {
     session.mockResolvedValue(ADMIN);
     upstream.mockResolvedValue(
