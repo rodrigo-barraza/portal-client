@@ -8,18 +8,19 @@ component library, backed by [portal-service](../portal-service).
 
 ## Pages
 
-| Section        | Route                                                                    | What it shows                                                        |
-| -------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- |
-| Infrastructure | `/containers`                                                            | Docker containers per device: health, CPU/memory, actions, rollback  |
-|                | `/projects`                                                              | Registry projects as cards or a table, repo sizes and languages      |
-|                | `/devices`                                                               | Physical devices, live hardware specs and hosted services            |
-|                | `/topology`                                                              | Dependency graph between services                                    |
-|                | `/object-store`                                                          | MinIO buckets, object browser, search and previews                   |
-| Observability  | `/logs`                                                                  | Live container log streaming (SSE)                                   |
-|                | `/web-analytics` (admin)                                                 | GA4 reports plus first-party session analytics, replays, heatmaps    |
-| Integrations   | `/integrations`, `/external-apis`                                        | Configured API keys; third-party API usage and cost                  |
-| Developer      | `/components`, `/hooks`, `/providers`, `/services-library`, `/utilities` | Catalog of `@rodrigo-barraza/components-library`, with live previews |
-| System         | `/settings`                                                              | Theme and preferences (stored in this browser)                       |
+| Section        | Route                                                                    | What it shows                                                                                                     |
+| -------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| Infrastructure | `/containers`                                                            | Docker containers per device: health, CPU/memory, actions, rollback                                               |
+|                | `/projects`                                                              | Registry projects as cards or a table, repo sizes and languages                                                   |
+|                | `/devices`                                                               | Physical devices, live hardware specs and hosted services                                                         |
+|                | `/topology`                                                              | Dependency graph between services                                                                                 |
+|                | `/object-store`                                                          | MinIO buckets, object browser, search and previews                                                                |
+| Observability  | `/logs`                                                                  | Live container log streaming (SSE)                                                                                |
+|                | `/web-analytics` (admin)                                                 | GA4 reports plus first-party session analytics, replays, heatmaps                                                 |
+|                | `/playtests` (admin)                                                     | Paper Tiles' tester builds: farms by type, sessions and their timelines, the road into a farm, refusals, feedback |
+| Integrations   | `/integrations`, `/external-apis`                                        | Configured API keys; third-party API usage and cost                                                               |
+| Developer      | `/components`, `/hooks`, `/providers`, `/services-library`, `/utilities` | Catalog of `@rodrigo-barraza/components-library`, with live previews                                              |
+| System         | `/settings`                                                              | Theme and preferences (stored in this browser)                                                                    |
 
 `/` redirects to the landing page chosen in Settings.
 
@@ -70,6 +71,11 @@ Configuration comes from the vault; nothing is hardcoded.
   to `AUTH_ALLOWED_EMAILS`.
 - `/web-analytics` requires the `admin` role from accounts-service
   (`src/utils/adminAccess.ts`).
+- `/playtests` requires it too, at the page (`playtests/layout.tsx`) and at
+  every read: its data comes through `/api/playtests/*`, which checks the role
+  per request and adds sessions-service's stats secret on this server
+  (`src/lib/playtestsUpstream.ts`), so the browser never holds the secret and
+  nobody but the admin reads the testers' records.
 
 ## Scripts
 

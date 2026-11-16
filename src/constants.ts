@@ -55,6 +55,12 @@ export const NAV_SECTIONS = [
         href: "/web-analytics",
         icon: "TrendingUp",
       },
+      {
+        id: "playtests",
+        label: "Playtests",
+        href: "/playtests",
+        icon: "Gamepad2",
+      },
     ],
   },
   {
