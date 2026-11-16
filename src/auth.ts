@@ -2,9 +2,9 @@
 // Portal — Auth.js (next-auth v5) Configuration
 // ============================================================
 // Google SSO with an email allowlist: only emails listed in
-// AUTH_ALLOWED_EMAILS can sign in. Signing in is what unlocks the
-// admin-gated pages; the rest of the portal is viewable signed out
-// (see the `authorized` callback).
+// AUTH_ALLOWED_EMAILS can sign in. On the public domain every page
+// asks for the sign-in (see the `authorized` callback): the portal's
+// data comes only through /api/portal/*, for the admin alone.
 //
 // Auth is CONDITIONALLY ENABLED — if AUTH_GOOGLE_ID and
 // AUTH_GOOGLE_SECRET are both set, OAuth is active. Otherwise,
@@ -95,14 +95,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
 
     /**
-     * Proxy (src/proxy.ts) authorization check for public hosts.
-     * Returning false would redirect every signed-out request to the
-     * sign-in page. It passes every request: the portal pages are
-     * viewable signed out, and admin-only areas gate themselves
-     * (e.g. the web-analytics layout via canAccessAdminSide).
+     * Proxy (src/proxy.ts) authorization check for public hosts (a
+     * private host never reaches it). Every page asks for the sign-in:
+     * the portal's data comes only through /api/portal/*, for the admin
+     * (owner, 2026-11-16, asked whether api.portal.rod.dev should require
+     * the admin sign-in: "Yes"), so a page shown signed out would show
+     * nothing. An API route answers for itself, with a JSON refusal and
+     * never the sign-in page.
      */
-    authorized() {
-      return true;
+    authorized({ auth: session, request }) {
+      if (request.nextUrl.pathname.startsWith("/api/")) return true;
+      return !!session?.user;
     },
   },
 });

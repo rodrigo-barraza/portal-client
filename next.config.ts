@@ -4,17 +4,17 @@
 // Bootstraps secrets from Vault at build/dev time and injects
 // them into process.env. Service URLs the vault did not return
 // are derived from vault-service/projects.json when that file is
-// on this machine (dev); a production build without them fails
-// instead of shipping a bundle that cannot reach its API.
+// on this machine (dev). The browser reaches no service by its
+// URL: portal-service through /api/portal/*, sessions-service
+// through /api/sessions/*, both read on the server at request time.
 // ============================================================
 
 import { createVaultClient } from "@rodrigo-barraza/utilities-library/node";
 import type { NextConfig } from "next";
-import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { readRegistryServiceUrls } from "./scripts/registry-service-urls.mjs";
 
-/** Services whose URLs the portal needs (see src/config.ts, the sessions
- *  proxy route and the accounts role lookup). */
+/** Services whose URLs the portal's server needs (the portal and sessions
+ *  proxy routes, and the accounts role lookup). */
 const SERVICE_PROJECT_IDS = [
   "portal-service",
   "sessions-service",
@@ -42,20 +42,7 @@ for (const [key, value] of Object.entries(secrets)) {
   if (value !== undefined && !process.env[key]) process.env[key] = value;
 }
 
-const PORTAL_SERVICE_URL = process.env.PORTAL_SERVICE_URL;
-const PORTAL_SERVICE_PUBLIC_URL = process.env.PORTAL_SERVICE_PUBLIC_URL;
-
-export default function nextConfig(phase: string): NextConfig {
-  if (
-    phase === PHASE_PRODUCTION_BUILD &&
-    !PORTAL_SERVICE_URL &&
-    !PORTAL_SERVICE_PUBLIC_URL
-  ) {
-    throw new Error(
-      "PORTAL_SERVICE_URL is unresolved: the vault was unreachable (check VAULT_SERVICE_URL/VAULT_SERVICE_TOKEN) and vault-service/projects.json is not on this machine. The browser bundle inlines the portal-service URL at build time, so this build could not reach its API.",
-    );
-  }
-
+export default function nextConfig(): NextConfig {
   return {
     output: "standalone",
     poweredByHeader: false,
@@ -78,14 +65,5 @@ export default function nextConfig(phase: string): NextConfig {
       "@rodrigo-barraza/components-library",
       "@rodrigo-barraza/utilities-library",
     ],
-
-    // Inlined into the browser bundle at build time — only the two URLs
-    // the browser needs. Everything server-side (ACCOUNTS_SERVICE_URL, the
-    // sessions proxy URLs, AUTH_*, secrets) is read from process.env at
-    // runtime, which boot.js fills from the vault in the container.
-    env: {
-      NEXT_PUBLIC_PORTAL_SERVICE_URL: PORTAL_SERVICE_URL,
-      NEXT_PUBLIC_PORTAL_SERVICE_PUBLIC_URL: PORTAL_SERVICE_PUBLIC_URL,
-    },
   };
 }

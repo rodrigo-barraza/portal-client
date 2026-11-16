@@ -50,9 +50,9 @@ function isAbortError(error: unknown): boolean {
 /**
  * Parse a portal-service response: JSON body on success, {@link ApiError}
  * (with status and body) otherwise. A successful response that is not JSON
- * means the base URL points somewhere else (typically the Next.js app
- * itself, when PORTAL_SERVICE_URL is unset) — that is an error too, rather
- * than an HTML string every caller would treat as empty data.
+ * did not come from portal-service (an HTML page answered in its place) —
+ * that is an error too, rather than an HTML string every caller would
+ * treat as empty data.
  */
 export async function readJsonResponse<T>(response: Response): Promise<T> {
   const text = await response.text();
@@ -76,7 +76,7 @@ export async function readJsonResponse<T>(response: Response): Promise<T> {
   }
   if (!isJson) {
     throw new ApiError(
-      `Expected JSON from portal-service but got "${response.headers.get("content-type") ?? "unknown"}" — is PORTAL_SERVICE_URL configured?`,
+      `Expected JSON from portal-service but got "${response.headers.get("content-type") ?? "unknown"}" — is /api/portal reaching portal-service?`,
       response.status,
       body,
     );

@@ -13,7 +13,7 @@
  * analytics come back in sessions-service's `{ success, data }` envelope.
  */
 
-import { PORTAL_SERVICE_URL } from "@/config";
+import { PORTAL_API } from "@/config";
 import type {
   BucketStreamEvent,
   ContainerActionResponse,
@@ -64,7 +64,7 @@ import {
 export { ApiError, NETWORK_ERROR_STATUS } from "./apiRequest";
 export type { RequestOptions } from "./apiRequest";
 
-const request = createJsonRequester(PORTAL_SERVICE_URL);
+const request = createJsonRequester(PORTAL_API);
 
 /** GET `path`; `Body` is what portal-service sends for that route. */
 function get<Body>(path: string, options?: RequestOptions): Promise<Body> {
@@ -259,7 +259,7 @@ export default class ApiService {
 
   /** Screenshot of a site, for container/property cards (an <img> src). */
   static buildContainerPreviewUrl(domain: string) {
-    return `${PORTAL_SERVICE_URL}/containers/previews/${pathSegment(domain)}`;
+    return `${PORTAL_API}/containers/previews/${pathSegment(domain)}`;
   }
 
   // ── Stats ─────────────────────────────────────────────────────
@@ -357,9 +357,11 @@ export default class ApiService {
       device,
     }: { tail?: number; follow?: boolean; device?: string } = {},
   ) {
-    return `${PORTAL_SERVICE_URL}/logs/${pathSegment(containerName)}${queryString(
-      { tail, follow: follow ? "1" : "0", device },
-    )}`;
+    return `${PORTAL_API}/logs/${pathSegment(containerName)}${queryString({
+      tail,
+      follow: follow ? "1" : "0",
+      device,
+    })}`;
   }
 
   // ── Devices ──────────────────────────────────────────────────
@@ -380,7 +382,7 @@ export default class ApiService {
    */
   static streamStorageBuckets(onEvent: (event: BucketStreamEvent) => void) {
     const eventSource = new EventSource(
-      `${PORTAL_SERVICE_URL}/object-store/buckets/stream`,
+      `${PORTAL_API}/object-store/buckets/stream`,
     );
     let finished = false;
     const finish = (event: BucketStreamEvent) => {
@@ -465,7 +467,7 @@ export default class ApiService {
     objectName: string,
     { inline = false }: { inline?: boolean } = {},
   ) {
-    return `${PORTAL_SERVICE_URL}/object-store/buckets/${pathSegment(bucketName)}/download/${objectPath(objectName)}${queryString(
+    return `${PORTAL_API}/object-store/buckets/${pathSegment(bucketName)}/download/${objectPath(objectName)}${queryString(
       { inline: inline || undefined },
     )}`;
   }

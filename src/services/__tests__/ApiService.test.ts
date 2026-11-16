@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // A fixed base URL — the real one comes from the build environment.
-vi.mock("@/config", () => ({ PORTAL_SERVICE_URL: "http://portal.test" }));
+vi.mock("@/config", () => ({ PORTAL_API: "/api/portal" }));
 
 const { default: ApiService, browserTimeZone } =
   await import("@/services/ApiService");
@@ -48,14 +48,14 @@ describe("ApiService request building", () => {
   it("encodes path segments and query values", async () => {
     await ApiService.getStorageObjects("my bucket", { prefix: "a/b c/" });
     expect(requestedUrl()).toBe(
-      "http://portal.test/object-store/buckets/my%20bucket?prefix=a%2Fb+c%2F",
+      "/api/portal/object-store/buckets/my%20bucket?prefix=a%2Fb+c%2F",
     );
   });
 
   it("addresses container actions by name and device", async () => {
     await ApiService.stopContainer("prism-service", "nas 2");
     expect(requestedUrl()).toBe(
-      "http://portal.test/containers/prism-service/stop?device=nas+2",
+      "/api/portal/containers/prism-service/stop?device=nas+2",
     );
     expect(requestedInit().method).toBe("POST");
   });
@@ -64,8 +64,8 @@ describe("ApiService request building", () => {
     await ApiService.getServices();
     await ApiService.getServices(true);
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
-      "http://portal.test/services",
-      "http://portal.test/services?refresh=true",
+      "/api/portal/services",
+      "/api/portal/services?refresh=true",
     ]);
   });
 
@@ -73,7 +73,7 @@ describe("ApiService request building", () => {
     const controller = new AbortController();
     await ApiService.getGAPages("123", "30d", { signal: controller.signal });
     expect(requestedUrl()).toBe(
-      "http://portal.test/google-analytics/123/pages?period=30d",
+      "/api/portal/google-analytics/123/pages?period=30d",
     );
     expect(requestedInit().signal).toBe(controller.signal);
   });
@@ -81,14 +81,14 @@ describe("ApiService request building", () => {
   it("builds stream and download URLs", () => {
     expect(
       ApiService.buildLogStreamUrl("web/1", { tail: 50, device: "nas" }),
-    ).toBe("http://portal.test/logs/web%2F1?tail=50&follow=1&device=nas");
+    ).toBe("/api/portal/logs/web%2F1?tail=50&follow=1&device=nas");
     expect(
       ApiService.buildStorageDownloadUrl("b", "dir/f #1.png", { inline: true }),
     ).toBe(
-      "http://portal.test/object-store/buckets/b/download/dir/f%20%231.png?inline=true",
+      "/api/portal/object-store/buckets/b/download/dir/f%20%231.png?inline=true",
     );
     expect(ApiService.buildContainerPreviewUrl("rod.dev")).toBe(
-      "http://portal.test/containers/previews/rod.dev",
+      "/api/portal/containers/previews/rod.dev",
     );
   });
 });
@@ -99,7 +99,7 @@ describe("ApiService session analytics", () => {
   it("sends a preset range as a period with the browser's time zone", async () => {
     await ApiService.getSessionReport("rod&dev", { period: "7d" });
     expect(requestedUrl()).toBe(
-      `http://portal.test/session-analytics/report?projectId=rod%26dev&period=7d&${TZ}`,
+      `/api/portal/session-analytics/report?projectId=rod%26dev&period=7d&${TZ}`,
     );
   });
 
@@ -109,14 +109,14 @@ describe("ApiService session analytics", () => {
       to: "2026-09-10",
     });
     expect(requestedUrl()).toBe(
-      `http://portal.test/session-analytics/report?projectId=p&from=2026-09-01&to=2026-09-10&${TZ}`,
+      `/api/portal/session-analytics/report?projectId=p&from=2026-09-01&to=2026-09-10&${TZ}`,
     );
   });
 
   it("lists every project for a range in one call", async () => {
     await ApiService.getSessionProjects({ period: "30d" });
     expect(requestedUrl()).toBe(
-      `http://portal.test/session-analytics/projects?period=30d&${TZ}`,
+      `/api/portal/session-analytics/projects?period=30d&${TZ}`,
     );
   });
 
@@ -124,8 +124,8 @@ describe("ApiService session analytics", () => {
     await ApiService.getSessionLive("p");
     await ApiService.getSessionLive();
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
-      "http://portal.test/session-analytics/live?projectId=p",
-      "http://portal.test/session-analytics/live",
+      "/api/portal/session-analytics/live?projectId=p",
+      "/api/portal/session-analytics/live",
     ]);
   });
 
@@ -144,14 +144,14 @@ describe("ApiService session analytics", () => {
       { sort: "engagedMs", order: "asc" },
     );
     expect(requestedUrl()).toBe(
-      `http://portal.test/session-analytics/sessions?projectId=p&period=all&${TZ}&limit=50&offset=100&visitorId=v+1&country=CA&path=%2Fa+b&replay=1&sort=engagedMs&order=asc`,
+      `/api/portal/session-analytics/sessions?projectId=p&period=all&${TZ}&limit=50&offset=100&visitorId=v+1&country=CA&path=%2Fa+b&replay=1&sort=engagedMs&order=asc`,
     );
   });
 
   it("defaults the list to the newest 50 sessions, unfiltered", async () => {
     await ApiService.getSessionsList("p", { period: "30d" });
     expect(requestedUrl()).toBe(
-      `http://portal.test/session-analytics/sessions?projectId=p&period=30d&${TZ}&limit=50&offset=0&sort=startedAt&order=desc`,
+      `/api/portal/session-analytics/sessions?projectId=p&period=30d&${TZ}&limit=50&offset=0&sort=startedAt&order=desc`,
     );
   });
 
@@ -165,8 +165,8 @@ describe("ApiService session analytics", () => {
     );
     await ApiService.getSessionHeatmap("p", "/", { period: "7d" });
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
-      `http://portal.test/session-analytics/heatmap?projectId=p&path=%2Fa+b&period=30d&${TZ}&band=mobile&type=move`,
-      `http://portal.test/session-analytics/heatmap?projectId=p&path=%2F&period=7d&${TZ}&band=desktop&type=click`,
+      `/api/portal/session-analytics/heatmap?projectId=p&path=%2Fa+b&period=30d&${TZ}&band=mobile&type=move`,
+      `/api/portal/session-analytics/heatmap?projectId=p&path=%2F&period=7d&${TZ}&band=desktop&type=click`,
     ]);
   });
 
@@ -174,8 +174,8 @@ describe("ApiService session analytics", () => {
     await ApiService.getSessionDetail("a/b c");
     await ApiService.getSessionReplay("a/b c");
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
-      "http://portal.test/session-analytics/sessions/a%2Fb%20c",
-      "http://portal.test/session-analytics/sessions/a%2Fb%20c/replay",
+      "/api/portal/session-analytics/sessions/a%2Fb%20c",
+      "/api/portal/session-analytics/sessions/a%2Fb%20c/replay",
     ]);
   });
 
@@ -220,7 +220,7 @@ describe("ApiService.streamStorageBuckets", () => {
     );
     source.emit("done");
 
-    expect(source.url).toBe("http://portal.test/object-store/buckets/stream");
+    expect(source.url).toBe("/api/portal/object-store/buckets/stream");
     expect(onEvent.mock.calls.map(([event]) => event)).toEqual([
       { type: "init", totalBuckets: 1, buckets: [] },
       { type: "bucket", bucket: { name: "a", objectCount: 1, totalSize: 2 } },
