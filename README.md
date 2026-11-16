@@ -50,15 +50,17 @@ Configuration comes from the vault; nothing is hardcoded.
 - When the vault is unreachable (common in WSL), the service URLs are derived
   from `../vault-service/projects.json` (`http://<defaultHost>:<port>` and
   `https://<domain>`), via `scripts/registry-service-urls.mjs`.
-- A production build that resolves no portal-service URL fails, because the
-  browser bundle inlines that URL at build time.
+- The browser bundle carries no service URL: the pages reach portal-service
+  through `/api/portal/*` and sessions-service through `/api/sessions/*`,
+  both read on this server at request time.
 - In the container, `boot.js` fetches the vault's secrets into
   `process.env` before starting the standalone server. It is synced from
   `deploy-kit/templates/client-boot.js`, so edit it there.
 
 | Variable                                               | Used for                                                                                   |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| `PORTAL_SERVICE_URL` / `PORTAL_SERVICE_PUBLIC_URL`     | portal-service, internal (private hosts) / public (the domain)                             |
+| `PORTAL_SERVICE_URL`                                   | portal-service, for `/api/portal/*` on this server (the public URL only when it is unset)  |
+| `PORTAL_SERVICE_API_SECRET`                            | portal-service's API secret: `/api/portal/*` adds it on the server (503 without it)        |
 | `SESSIONS_SERVICE_URL` / `SESSIONS_SERVICE_PUBLIC_URL` | `/api/sessions/*` proxy for the session tracker, and `/api/playtests/*`                    |
 | `SESSIONS_STATS_API_SECRET`                            | sessions-service's stats secret: `/api/playtests/*` adds it on the server (503 without it) |
 | `ACCOUNTS_SERVICE_URL`, `ACCOUNTS_SERVICE_API_SECRET`  | Admin-role lookup at sign-in                                                               |
@@ -68,8 +70,19 @@ Configuration comes from the vault; nothing is hardcoded.
 ## Auth
 
 - Private-network hosts (localhost, LAN IPs) bypass auth entirely (`src/proxy.ts`).
-- On the public domain, pages are viewable signed out. Signing in is limited
-  to `AUTH_ALLOWED_EMAILS`.
+- On the public domain every page asks for the sign-in (the `authorized`
+  callback in `src/auth.ts`), and with the Google sign-in unconfigured the
+  pages answer 503 there rather than open (`src/proxy.ts`). Signing in is
+  limited to `AUTH_ALLOWED_EMAILS`; an empty list admits nobody.
+- Every page's data from portal-service comes through `/api/portal/*`, which
+  checks the `admin` role per request (or the private-network host's trust)
+  and adds portal-service's API secret on this server
+  (`src/lib/portalUpstream.ts`). portal-service answers nobody without that
+  secret (owner, 2026-11-16, asked whether api.portal.rod.dev should require
+  the admin sign-in: "Yes"), so the browser never calls it, and its log and
+  bucket streams, previews and downloads pass through the route as they come,
+  each answer sandboxed (`Content-Security-Policy: sandbox`, `nosniff`): a
+  stored file opened on the portal's origin runs nothing there.
 - `/web-analytics` requires the `admin` role from accounts-service
   (`src/utils/adminAccess.ts`).
 - `/playtests` requires it too, at the page (`playtests/layout.tsx`) and at
